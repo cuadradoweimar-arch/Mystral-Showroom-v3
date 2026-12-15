@@ -7,7 +7,7 @@ PATCH (vendedor) → { id, status?, buyer?, discount? }
 import { requireSession } from "./_lib/auth.js";
 import { handle, httpError, readBody, requirePanelRequest, send } from "./_lib/http.js";
 import { store, UNIT_STATUSES } from "./_lib/store.js";
-import { UNITS } from "../src/data/units.js";
+import { ALL_UNITS } from "../src/data/panelProjects.js";
 
 export default handle(async (req, res) => {
     if (req.method === "GET") {
@@ -22,7 +22,7 @@ export default handle(async (req, res) => {
         requirePanelRequest(req);
         const session = requireSession(req);
         const body = await readBody(req);
-        const unit = UNITS.find((x) => x.id === body.id);
+        const unit = ALL_UNITS.find((x) => x.id === body.id);
         if (!unit) throw httpError(400, "Unidad inexistente");
         const fields = {};
         if (body.status !== undefined) {

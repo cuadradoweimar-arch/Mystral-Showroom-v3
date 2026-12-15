@@ -1,10 +1,11 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import {
     addDaysISO, CLIENT_STATUS, floorLabel, floorShort, followUp, followUpText, formatArea,
-    formatMoney, formatPct, greeting, saleOf, initials, PANEL_FLOORS, UNIT_STATUS, UNIT_TYPES, unitById, unitName, whatsappLink,
+    formatMoney, formatPct, greeting, saleOf, initials, UNIT_STATUS, UNIT_TYPES, unitById, unitName, whatsappLink, clientProject,
 } from "./util";
 
 const Building3D = lazy(() => import("./Building3D"));
+const Arena3D = lazy(() => import("./Arena3D"));
 
 export function StatusPicker({ unit, onChange }) {
     return (
@@ -46,12 +47,14 @@ export function ContactButton({ client, onSave }) {
 }
 
 export function WhatsAppButton({ client }) {
-    const href = whatsappLink(client.phone, client.name);
+    const href = whatsappLink(client.phone, client.name, clientProject(client));
     if (!href) return <span className="p-btn-ghost is-disabled" title="Sin teléfono">WhatsApp</span>;
     return <a className="p-btn-ghost is-wa" href={href} target="_blank" rel="noopener">WhatsApp</a>;
 }
 
-export default function Dashboard({ session, units, clients, onUnitStatus, onSaveClient, onGoClients }) {
+export default function Dashboard({ project, session, units, clients, onUnitStatus, onSaveClient, onGoClients }) {
+
+    const PANEL_FLOORS = project.floors;
 
     const [focusFloor, setFocusFloor] = useState(null);
     const [selectedId, setSelectedId] = useState(null);
@@ -91,11 +94,15 @@ export default function Dashboard({ session, units, clients, onUnitStatus, onSav
                     ))}
                 </div>
 
-                <Suspense fallback={<div className="p-building p-building-wait">Cargando edificio…</div>}>
-                    <Building3D units={units} focusFloor={focusFloor} selectedId={selectedId} onSelect={setSelectedId} />
-                </Suspense>
+                {project.has3D && (
+                    <Suspense fallback={<div className="p-building p-building-wait">Cargando edificio…</div>}>
+                        {project.model === "arena"
+                            ? <Arena3D units={units} focusFloor={focusFloor} selectedId={selectedId} onSelect={setSelectedId} />
+                            : <Building3D units={units} focusFloor={focusFloor} selectedId={selectedId} onSelect={setSelectedId} />}
+                    </Suspense>
+                )}
 
-                <p className="p-mono p-hint">Desliza por los pisos</p>
+                <p className="p-mono p-hint">{project.name} · {project.city} · desliza por los pisos</p>
                 <div className="p-floors">
                     <button type="button" className="p-arrow" onClick={() => stepFloor(-1)} aria-label="Piso anterior">‹</button>
                     <div className="p-floor-chips">
@@ -119,7 +126,7 @@ export default function Dashboard({ session, units, clients, onUnitStatus, onSav
                     </div>
                     <button type="button" className="p-arrow" onClick={() => stepFloor(1)} aria-label="Piso siguiente">›</button>
                 </div>
-                <p className="p-hint-sm">Arrastra para girar el edificio · toca una unidad o un piso para verla</p>
+                <p className="p-hint-sm">{project.has3D ? "Arrastra para girar el edificio · toca una unidad o un piso para verla" : "Toca un piso para ver sus apartamentos"}</p>
 
                 {focusFloor && !selected && (
                     <div className="p-floor-units">
@@ -164,7 +171,7 @@ export default function Dashboard({ session, units, clients, onUnitStatus, onSav
             <section className="p-card p-today">
                 <div className="p-card-head">
                     <h2><span className="p-ico">✆</span>Para hoy</h2>
-                    <span className="p-mono p-muted">{today.length} llamadas o mensajes</span>
+                    <span className="p-mono p-muted">{today.length} {today.length === 1 ? "persona por contactar" : "personas por contactar"}</span>
                 </div>
                 {today.length === 0 && (
                     <div className="p-empty">

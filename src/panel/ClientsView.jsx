@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ContactButton, WhatsAppButton } from "./Dashboard";
 import ClientForm from "./ClientForm";
-import { CLIENT_STATUS, followUp, followUpText, formatDate, initials, unitById, unitName } from "./util";
+import { CLIENT_STATUS, clientProject, followUp, followUpText, formatDate, initials, projectById, unitById, unitName } from "./util";
 
 const FILTERS = [
     { id: "todos", label: "Todos" },
@@ -9,7 +9,7 @@ const FILTERS = [
     ...Object.entries(CLIENT_STATUS).map(([id, label]) => ({ id, label })),
 ];
 
-export default function ClientsView({ clients, units, onSave, onDelete }) {
+export default function ClientsView({ project, clients, units, onSave, onDelete }) {
 
     const [query, setQuery] = useState("");
     const [filter, setFilter] = useState("todos");
@@ -28,7 +28,7 @@ export default function ClientsView({ clients, units, onSave, onDelete }) {
     return (
         <section className="p-card p-clients">
             <div className="p-card-head">
-                <h2>Clientes <span className="p-muted">{clients.length}</span></h2>
+                <h2>Clientes{project && <> · {project.name}</>} <span className="p-muted">{clients.length}</span></h2>
                 <button type="button" className="p-btn-primary" onClick={() => setEditing({})}>+ Nuevo cliente</button>
             </div>
 
@@ -58,7 +58,10 @@ export default function ClientsView({ clients, units, onSave, onDelete }) {
                         <li key={c.id}>
                             <span className="p-avatar">{initials(c.name)}</span>
                             <button type="button" className="p-li-main p-li-btn" onClick={() => setEditing(c)}>
-                                <b>{c.name}</b>
+                                <b>
+                                    {c.name}
+                                    {!project && <span className="p-proj-tag" style={{ "--c": projectById(clientProject(c))?.color }}>{projectById(clientProject(c))?.name}</span>}
+                                </b>
                                 <small>
                                     {CLIENT_STATUS[c.status]}
                                     {unit && <> · {unitName(unit)}</>}
@@ -78,7 +81,7 @@ export default function ClientsView({ clients, units, onSave, onDelete }) {
 
             {editing && (
                 <ClientForm
-                    client={editing}
+                    client={editing.id ? editing : { project: project?.id || "mystral", ...editing }}
                     units={units}
                     onClose={() => setEditing(null)}
                     onSave={async (data) => { await onSave(data); setEditing(null); }}

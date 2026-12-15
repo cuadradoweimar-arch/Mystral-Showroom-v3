@@ -4,7 +4,8 @@ import Login from "./Login";
 import Dashboard from "./Dashboard";
 import ClientsView from "./ClientsView";
 import UnitsView from "./UnitsView";
-import { followUp, UNITS } from "./util";
+import Overview from "./Overview";
+import { clientProject, followUp, PROJECTS, projectById, UNITS } from "./util";
 
 const TABS = [
     { id: "panel", label: "Mi panel" },
@@ -12,10 +13,24 @@ const TABS = [
     { id: "unidades", label: "Listado de ventas" },
 ];
 
+// Proyecto elegido: "todos" o el id de un proyecto (se recuerda en este navegador)
+const PROJECT_KEY = "inarq_panel_proyecto";
+const savedProject = () => {
+    try {
+        const v = localStorage.getItem(PROJECT_KEY);
+        return v && (v === "todos" || projectById(v)) ? v : "todos";
+    } catch { return "todos"; }
+};
+
 export default function PanelApp() {
 
     const [session, setSession] = useState(undefined); // undefined = comprobando
     const [tab, setTab] = useState("panel");
+    const [projectId, setProjectIdState] = useState(savedProject);
+    const setProjectId = useCallback((id) => {
+        setProjectIdState(id);
+        try { localStorage.setItem(PROJECT_KEY, id); } catch { /* sin almacenamiento */ }
+    }, []);
     const [unitRows, setUnitRows] = useState([]);
     const [clients, setClients] = useState([]);
     const [error, setError] = useState("");
@@ -89,29 +104,40 @@ export default function PanelApp() {
     if (session === undefined) return <div className="p-loading">Cargando…</div>;
     if (!session) return <Login onLogin={setSession} />;
 
-    const dueCount = clients.filter((c) => followUp(c).due).length;
+    const project = projectId === "todos" ? null : projectById(projectId);
+    const projUnits = project ? units.filter((u) => u.project === project.id) : units;
+    const projClients = project ? clients.filter((c) => clientProject(c) === project.id) : clients;
+    const dueCount = projClients.filter((c) => followUp(c).due).length;
+    const tabLabel = (t) => (t.id === "panel" && !project ? "Resumen" : t.label);
 
     return (
         <div className="p-app">
             <header className="p-head">
                 <div className="p-brand">
-                    <img src="/icons/icon-180.png" alt="" />
-                    <b>Mystral</b>
+                    <img className="p-logo" src="/panel/logo-inarqco.png" alt="INARQ.CO Constructora Salgado S.A.S" />
                     <span className="p-sep" />
-                    <span>Panel de vendedor</span>
+                    <span>Panel de ventas</span>
                 </div>
                 <div className="p-user">
                     <span className="p-mono">{session.name}</span>
                     <button type="button" className="p-link" onClick={logout}>Salir</button>
-                    <a className="p-btn-light" href="/" target="_blank" rel="noopener">Ver showroom ↗</a>
+                    {project?.showroom && <a className="p-btn-light" href={project.showroom} target="_blank" rel="noopener">Ver showroom {project.name} ↗</a>}
                 </div>
             </header>
+
+            <nav className="p-projects" aria-label="Proyecto">
+                {[{ id: "todos", name: "Todos" }, ...PROJECTS].map((p) => (
+                    <button key={p.id} type="button" className={projectId === p.id ? "is-on" : ""} style={{ "--c": p.color }} onClick={() => setProjectId(p.id)}>
+                        {p.color && <i />}{p.name}
+                    </button>
+                ))}
+            </nav>
 
             <nav className="p-tabs">
                 {TABS.map((t) => (
                     <button key={t.id} type="button" className={tab === t.id ? "is-on" : ""} onClick={() => setTab(t.id)}>
-                        {t.label}
-                        {t.id === "clientes" && <span className="p-count">{clients.length}</span>}
+                        {tabLabel(t)}
+                        {t.id === "clientes" && <span className="p-count">{projClients.length}</span>}
                         {t.id === "panel" && dueCount > 0 && <span className="p-count is-hot">{dueCount}</span>}
                     </button>
                 ))}
@@ -125,15 +151,18 @@ export default function PanelApp() {
             )}
 
             <main className="p-main">
-                {tab === "panel" && (
-                    <Dashboard session={session} units={units} clients={clients} onUnitStatus={setUnitStatus} onSaveClient={saveClient} onGoClients={() => setTab("clientes")} />
+                {tab === "panel" && !project && (
+                    <Overview session={session} units={units} clients={clients} onOpenProject={setProjectId} onSaveClient={saveClient} onGoClients={() => setTab("clientes")} />
+                )}
+                {tab === "panel" && project && (
+                    <Dashboard key={project.id} project={project} session={session} units={projUnits} clients={projClients} onUnitStatus={setUnitStatus} onSaveClient={saveClient} onGoClients={() => setTab("clientes")} />
                 )}
                 {tab === "clientes" && (
-                    <ClientsView clients={clients} units={units} onSave={saveClient} onDelete={deleteClient} />
+                    <ClientsView project={project} clients={projClients} units={units} onSave={saveClient} onDelete={deleteClient} />
                 )}
-                {tab === "unidades" && (
-                    <UnitsView units={units} clients={clients} onUnitStatus={setUnitStatus} onUpdateUnit={updateUnit} />
-                )}
+                {tab === "unidades" && (project ? [project] : PROJECTS).map((p) => (
+                    <UnitsView key={p.id} project={p} units={units.filter((u) => u.project === p.id)} clients={clients} onUnitStatus={setUnitStatus} onUpdateUnit={updateUnit} />
+                ))}
             </main>
         </div>
     );

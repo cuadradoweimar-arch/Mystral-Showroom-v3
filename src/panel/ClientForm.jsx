@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { addDaysISO, CLIENT_STATUS, unitName, UNIT_STATUS } from "./util";
+import { addDaysISO, CLIENT_STATUS, clientProject, PROJECTS, unitName, UNIT_STATUS } from "./util";
 
-const EMPTY = { name: "", phone: "", email: "", status: "sin_contactar", unit_id: "", notes: "", next_contact: "" };
+const EMPTY = { name: "", phone: "", email: "", status: "sin_contactar", unit_id: "", project: "mystral", notes: "", next_contact: "" };
 
 export default function ClientForm({ client, units, onClose, onSave, onDelete }) {
 
-    const [form, setForm] = useState(() => ({ ...EMPTY, ...Object.fromEntries(Object.entries(client).map(([k, v]) => [k, v ?? ""])) }));
+    const [form, setForm] = useState(() => ({
+        ...EMPTY,
+        ...Object.fromEntries(Object.entries(client).map(([k, v]) => [k, v ?? ""])),
+        project: clientProject(client),
+    }));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -25,7 +29,7 @@ export default function ClientForm({ client, units, onClose, onSave, onDelete })
         try {
             const data = {
                 name: form.name, phone: form.phone, email: form.email, status: form.status,
-                unit_id: form.unit_id || null, notes: form.notes, next_contact: form.next_contact || null,
+                unit_id: form.unit_id || null, project: form.project, notes: form.notes, next_contact: form.next_contact || null,
             };
             if (client.id) data.id = client.id;
             await onSave(data);
@@ -52,10 +56,15 @@ export default function ClientForm({ client, units, onClose, onSave, onDelete })
                             {Object.entries(CLIENT_STATUS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
                         </select>
                     </label>
+                    <label>Proyecto
+                        <select value={form.project} onChange={(e) => setForm((f) => ({ ...f, project: e.target.value, unit_id: "" }))}>
+                            {PROJECTS.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.city}</option>)}
+                        </select>
+                    </label>
                     <label>Unidad de interés
                         <select value={form.unit_id} onChange={set("unit_id")}>
                             <option value="">—</option>
-                            {units.map((u) => <option key={u.id} value={u.id}>{unitName(u)} · {UNIT_STATUS[u.status].label}</option>)}
+                            {units.filter((u) => u.project === form.project).map((u) => <option key={u.id} value={u.id}>{unitName(u)} · {UNIT_STATUS[u.status].label}</option>)}
                         </select>
                     </label>
                     <label>Próximo contacto

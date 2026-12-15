@@ -1,4 +1,5 @@
-import { UNITS, UNIT_TYPES, unitName } from "../data/units";
+import { unitName } from "../data/units";
+import { ALL_TYPES, ALL_UNITS, PROJECTS, projectById } from "../data/panelProjects";
 
 export const CLIENT_STATUS = {
     sin_contactar: "Sin contactar",
@@ -11,18 +12,25 @@ export const CLIENT_STATUS = {
 };
 
 export const UNIT_STATUS = {
-    disponible: { label: "Disponible", color: "#3ddc97" },
-    reservado: { label: "Reservado", color: "#f5b84b" },
-    vendido: { label: "Vendido", color: "#ff5d6c" },
+    // colores oscuros: se leen bien como texto sobre fondo claro
+    disponible: { label: "Disponible", color: "#168a52" },
+    reservado: { label: "Reservado", color: "#b06d00" },
+    vendido: { label: "Vendido", color: "#c2283a" },
 };
 
-// Pisos de abajo hacia arriba (como se ven en el edificio)
-export const PANEL_FLOORS = ["3", "4", "5", "6", "7", "8", "9", "10-11"];
+// Pisos de Mystral de abajo hacia arriba (como se ven en el edificio 3D)
+export const PANEL_FLOORS = projectById("mystral").floors;
 export const floorLabel = (floor) => (floor === "10-11" ? "Dúplex" : `Piso ${floor}`);
 export const floorShort = (floor) => (floor === "10-11" ? "D" : floor);
 
-export { UNITS, UNIT_TYPES, unitName };
+// Todas las unidades de todos los proyectos
+export const UNITS = ALL_UNITS;
+export const UNIT_TYPES = ALL_TYPES;
+export { PROJECTS, projectById, unitName };
 export const unitById = (id) => UNITS.find((u) => u.id === id) || null;
+
+// Proyecto de un cliente (los registrados antes del panel multiproyecto son de Mystral)
+export const clientProject = (client) => client.project || unitById(client.unit_id)?.project || "mystral";
 
 const DAY = 86400000;
 export const todayISO = () => {
@@ -67,12 +75,13 @@ export const initials = (name) =>
     String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
 // WhatsApp: números colombianos de 10 dígitos (3xx...) llevan el 57 delante
-export function whatsappLink(phone, name) {
+export function whatsappLink(phone, name, projectId = "mystral") {
     let digits = String(phone || "").replace(/\D/g, "");
     if (!digits) return null;
     if (digits.length === 10 && digits.startsWith("3")) digits = `57${digits}`;
     const first = String(name || "").trim().split(/\s+/)[0];
-    const text = `Hola${first ? ` ${first}` : ""}, te escribo de Mystral, el proyecto frente al río Sinú. ¿Tienes un momento?`;
+    const about = projectById(projectId)?.whatsappText || "te escribo de INARQ.CO";
+    const text = `Hola${first ? ` ${first}` : ""}, ${about}. ¿Tienes un momento?`;
     return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 

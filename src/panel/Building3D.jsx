@@ -58,7 +58,7 @@ function UnitVolume({ unit, dim, selected, onSelect, onHover }) {
                 opacity={dim ? 0.1 : selected ? 0.95 : 0.78}
                 depthWrite={!dim}
             />
-            <Edges color={selected ? "#ffffff" : "#0b0c10"} threshold={20} />
+            <Edges color={selected ? "#000000" : "#ffffff"} threshold={20} />
         </mesh>
     );
 }
@@ -67,7 +67,7 @@ function UnitVolume({ unit, dim, selected, onSelect, onHover }) {
 function GhostModel() {
     const { scene } = useGLTF(MODEL_URL);
     const ghost = useMemo(() => {
-        const material = new THREE.MeshStandardMaterial({ color: "#e9e6df", transparent: true, opacity: 0.2, depthWrite: false, roughness: 0.8 });
+        const material = new THREE.MeshStandardMaterial({ color: "#7d8290", transparent: true, opacity: 0.28, depthWrite: false, roughness: 0.8 });
         const copy = scene.clone(true);
         copy.traverse((o) => {
             if (o.isMesh) { o.material = material; o.raycast = () => {}; }

@@ -9,6 +9,7 @@ El inventario base (áreas, precios, tipologías) sigue en src/data/units.js;
 aquí sólo se guarda el estado que cambia el vendedor.
 */
 import { httpError } from "./http.js";
+import { PROJECT_IDS, projectOfUnit } from "../../src/data/panelProjects.js";
 
 export const UNIT_STATUSES = ["disponible", "reservado", "vendido"];
 export const CLIENT_STATUSES = ["sin_contactar", "contactado", "cotizado", "visito", "reservo", "compro", "descartado"];
@@ -33,6 +34,12 @@ export function cleanClient(input, partial = false) {
     if (has("email")) out.email = clip(input.email, 160);
     if (has("notes")) out.notes = clip(input.notes, 2000);
     if (has("unit_id")) out.unit_id = clip(input.unit_id, 20);
+    if (has("project")) {
+        out.project = clip(input.project, 20);
+        if (out.project && !PROJECT_IDS.includes(out.project)) throw httpError(400, "Proyecto inválido");
+    }
+    // la unidad de interés manda: su proyecto es el del cliente
+    if (out.unit_id && projectOfUnit(out.unit_id)) out.project = projectOfUnit(out.unit_id);
     if (!partial || has("status")) {
         out.status = input.status ?? "sin_contactar";
         if (!CLIENT_STATUSES.includes(out.status)) throw httpError(400, "Estado de cliente inválido");
@@ -47,7 +54,7 @@ export function cleanClient(input, partial = false) {
     return out;
 }
 
-const FIELDS = ["name", "phone", "email", "status", "unit_id", "notes", "next_contact", "last_contact"];
+const FIELDS = ["name", "phone", "email", "status", "unit_id", "project", "notes", "next_contact", "last_contact"];
 
 // ---------- Postgres (Neon) ----------
 let pg = null;
@@ -75,6 +82,9 @@ async function postgres() {
         created_at timestamptz not null default now(),
         updated_at timestamptz not null default now()
     )`;
+    // panel multiproyecto: los clientes viejos (sin proyecto) son de Mystral
+    await sql`alter table clients add column if not exists project text`;
+    await sql`update clients set project = 'mystral' where project is null`;
     pg = sql;
     return sql;
 }
@@ -111,9 +121,9 @@ const pgStore = {
     },
     async createClient(data) {
         const sql = await postgres();
-        const [row] = await sql`insert into clients (name, phone, email, status, unit_id, notes, next_contact, last_contact)
+        const [row] = await sql`insert into clients (name, phone, email, status, unit_id, project, notes, next_contact, last_contact)
             values (${data.name}, ${data.phone ?? null}, ${data.email ?? null}, ${data.status}, ${data.unit_id ?? null},
-                    ${data.notes ?? null}, ${data.next_contact ?? null}, ${data.last_contact ?? null}) returning *`;
+                    ${data.project ?? "mystral"}, ${data.notes ?? null}, ${data.next_contact ?? null}, ${data.last_contact ?? null}) returning *`;
         return rowOut(row);
     },
     async updateClient(id, data) {
@@ -122,7 +132,7 @@ const pgStore = {
         if (!current) throw httpError(404, "Cliente no encontrado");
         const next = { ...rowOut(current), ...data };
         const [row] = await sql`update clients set name = ${next.name}, phone = ${next.phone}, email = ${next.email},
-            status = ${next.status}, unit_id = ${next.unit_id}, notes = ${next.notes}, next_contact = ${next.next_contact},
+            status = ${next.status}, unit_id = ${next.unit_id}, project = ${next.project ?? "mystral"}, notes = ${next.notes}, next_contact = ${next.next_contact},
             last_contact = ${next.last_contact}, updated_at = now() where id = ${id} returning *`;
         return rowOut(row);
     },
@@ -174,6 +184,7 @@ const fileStore = {
         const data = await read();
         const now = new Date().toISOString();
         const row = { id: ++data.seq, ...Object.fromEntries(FIELDS.map((k) => [k, input[k] ?? null])), created_at: now, updated_at: now };
+        row.project = row.project || "mystral";
         data.clients.push(row);
         await write(data);
         return row;

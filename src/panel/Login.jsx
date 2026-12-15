@@ -24,9 +24,9 @@ export default function Login({ onLogin }) {
     return (
         <div className="p-login">
             <form className="p-login-card" onSubmit={submit}>
-                <img src="/icons/icon-180.png" alt="" />
-                <h1>Mystral</h1>
-                <p className="p-mono">Panel de vendedor</p>
+                <img className="p-login-logo" src="/panel/logo-inarqco.png" alt="INARQ.CO Constructora Salgado S.A.S" />
+                <h1 className="p-visually-hidden">INARQ.CO</h1>
+                <p className="p-mono">Panel de ventas · Mystral · ARENA</p>
 
                 <label>
                     Usuario

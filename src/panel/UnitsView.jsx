@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { StatusPicker } from "./Dashboard";
-import { floorLabel, formatArea, formatMoney, formatPct, PANEL_FLOORS, saleOf, UNIT_STATUS, unitName } from "./util";
+import { floorLabel, formatArea, formatMoney, saleOf, UNIT_STATUS, unitName } from "./util";
 
 /*
 Listado de ventas (como la hoja de INARQ.CO): valor m², área, valor de venta,
@@ -36,7 +36,9 @@ function InlineField({ value, onSave, type = "text", placeholder, suffix, label 
     );
 }
 
-export default function UnitsView({ units, clients, onUnitStatus, onUpdateUnit }) {
+export default function UnitsView({ project, units, clients, onUnitStatus, onUpdateUnit }) {
+
+    const PANEL_FLOORS = project.floors;
 
     const counts = Object.fromEntries(Object.keys(UNIT_STATUS).map((k) => [k, units.filter((u) => u.status === k).length]));
     const rows = units.map((u) => ({ u, s: saleOf(u) }));
@@ -51,7 +53,7 @@ export default function UnitsView({ units, clients, onUnitStatus, onUpdateUnit }
     return (
         <section className="p-card p-units">
             <div className="p-card-head">
-                <h2>Listado de ventas</h2>
+                <h2>Listado de ventas · {project.name}</h2>
                 <div className="p-legend">
                     {Object.entries(UNIT_STATUS).map(([k, s]) => (
                         <span key={k}><i style={{ background: s.color }} />{s.label} <b>{counts[k]}</b></span>
