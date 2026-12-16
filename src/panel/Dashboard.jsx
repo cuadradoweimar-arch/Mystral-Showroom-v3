@@ -67,6 +67,50 @@ export function WhatsAppButton({ client }) {
     return <a className="p-btn-ghost is-wa" href={href} target="_blank" rel="noopener">WhatsApp</a>;
 }
 
+/*
+Tarjetica de un piso: aparece sobre el edificio al elegir un nivel en la barra.
+Muestra cuántas unidades hay por estado y cada apartamento con su área,
+estado y precio (con descuento si lo tiene). Tocar un apartamento abre su detalle.
+*/
+function FloorCard({ floor, units, selectedId, onSelectUnit, onClose }) {
+    const byStatus = Object.entries(UNIT_STATUS)
+        .map(([k, s]) => ({ k, s, n: units.filter((u) => u.status === k).length }))
+        .filter((x) => x.n > 0);
+    const available = units.filter((u) => u.status === "disponible").reduce((a, u) => a + saleOf(u).final, 0);
+    return (
+        <div className="p-floor-card" role="dialog" aria-label={floorLabel(floor)}>
+            <div className="p-floor-card-head">
+                <b>{floorLabel(floor)}</b>
+                <button type="button" className="p-x" onClick={onClose} aria-label="Cerrar piso">×</button>
+            </div>
+            <p className="p-floor-card-sum">
+                {units.length} {units.length === 1 ? "unidad" : "unidades"}
+                {byStatus.map(({ k, s, n }) => (
+                    <span key={k}><i style={{ background: s.color }} />{n} {s.label.toLowerCase()}</span>
+                ))}
+            </p>
+            <ul>
+                {units.map((u) => (
+                    <li key={u.id}>
+                        <button type="button" className={selectedId === u.id ? "is-on" : ""} onClick={() => onSelectUnit(u.id)}>
+                            <span className="p-floor-card-dot" style={{ background: UNIT_STATUS[u.status].color }} aria-hidden="true" />
+                            <span className="p-floor-card-main">
+                                <b>{unitName(u)}</b>
+                                <small>{UNIT_TYPES[u.type]?.name} · {formatArea(u.area)}</small>
+                            </span>
+                            <span className="p-floor-card-side">
+                                <small style={{ color: UNIT_STATUS[u.status].color }}>{UNIT_STATUS[u.status].label}</small>
+                                <small>{formatMoney(saleOf(u).final)}</small>
+                            </span>
+                        </button>
+                    </li>
+                ))}
+            </ul>
+            {available > 0 && <p className="p-floor-card-foot">Por vender en este piso: <b>{formatMoney(available)}</b></p>}
+        </div>
+    );
+}
+
 export default function Dashboard({ project, session, units, clients, onUnitStatus, onSaveClient, onGoClients, onOpenUnit }) {
 
     const PANEL_FLOORS = project.floors;
@@ -89,6 +133,7 @@ export default function Dashboard({ project, session, units, clients, onUnitStat
     const floorIndex = focusFloor ? PANEL_FLOORS.indexOf(focusFloor) : -1;
     const stepFloor = (dir) => {
         const next = floorIndex === -1 ? (dir > 0 ? 0 : PANEL_FLOORS.length - 1) : floorIndex + dir;
+        setSelectedId(null);
         setFocusFloor(next < 0 || next >= PANEL_FLOORS.length ? null : PANEL_FLOORS[next]);
     };
 
@@ -109,54 +154,56 @@ export default function Dashboard({ project, session, units, clients, onUnitStat
                     ))}
                 </div>
 
-                {project.has3D && (
-                    <Suspense fallback={<div className="p-building p-building-wait">Cargando edificio…</div>}>
-                        {project.model === "arena"
-                            ? <Arena3D units={units} focusFloor={focusFloor} selectedId={selectedId} onSelect={setSelectedId} />
-                            : <Building3D units={units} focusFloor={focusFloor} selectedId={selectedId} onSelect={setSelectedId} />}
-                    </Suspense>
-                )}
+                {/* Edificio a la izquierda y barra vertical de pisos a la derecha */}
+                <div className={`p-stage ${project.has3D ? "" : "is-flat"}`}>
+                    {project.has3D && (
+                        <Suspense fallback={<div className="p-building p-building-wait">Cargando edificio…</div>}>
+                            {project.model === "arena"
+                                ? <Arena3D units={units} focusFloor={focusFloor} selectedId={selectedId} onSelect={setSelectedId} />
+                                : <Building3D units={units} focusFloor={focusFloor} selectedId={selectedId} onSelect={setSelectedId} />}
+                        </Suspense>
+                    )}
 
-                <p className="p-mono p-hint">{project.name} · {project.city} · desliza por los pisos</p>
-                <div className="p-floors">
-                    <button type="button" className="p-arrow" onClick={() => stepFloor(-1)} aria-label="Piso anterior">‹</button>
-                    <div className="p-floor-chips">
-                        {PANEL_FLOORS.map((floor) => {
-                            const floorUnits = units.filter((u) => u.floor === floor);
-                            return (
-                                <button
-                                    key={floor}
-                                    type="button"
-                                    className={`p-chip ${focusFloor === floor ? "is-on" : ""}`}
-                                    onClick={() => setFocusFloor(focusFloor === floor ? null : floor)}
-                                    title={floorLabel(floor)}
-                                >
-                                    <span className="p-chip-bar">
-                                        {floorUnits.map((u) => <i key={u.id} style={{ background: UNIT_STATUS[u.status].color }} />)}
-                                    </span>
-                                    <small>{floorShort(floor)}</small>
-                                </button>
-                            );
-                        })}
-                    </div>
-                    <button type="button" className="p-arrow" onClick={() => stepFloor(1)} aria-label="Piso siguiente">›</button>
-                </div>
-                <p className="p-hint-sm">{project.has3D ? "Arrastra para girar el edificio · toca una unidad o un piso para verla" : "Toca un piso para ver sus apartamentos"}</p>
+                    {/* Tarjetica del piso elegido, encima del edificio */}
+                    {focusFloor && (
+                        <FloorCard
+                            floor={focusFloor}
+                            units={units.filter((u) => u.floor === focusFloor)}
+                            selectedId={selectedId}
+                            onSelectUnit={setSelectedId}
+                            onClose={() => { setFocusFloor(null); setSelectedId(null); }}
+                        />
+                    )}
 
-                {focusFloor && !selected && (
-                    <div className="p-floor-units">
-                        <p className="p-mono">{floorLabel(focusFloor)}</p>
-                        <div className="p-unit-tiles">
-                            {units.filter((u) => u.floor === focusFloor).map((u) => (
-                                <button key={u.id} type="button" className="p-unit-tile" onClick={() => setSelectedId(u.id)}>
-                                    <b>{unitName(u)}</b>
-                                    <small>{UNIT_TYPES[u.type].name} · {formatArea(u.area)}</small>
-                                    <span style={{ color: UNIT_STATUS[u.status].color }}>{UNIT_STATUS[u.status].label}</span>
-                                </button>
-                            ))}
+                    <nav className="p-rail" aria-label={`Pisos de ${project.name}`}>
+                        <button type="button" className="p-rail-arrow" onClick={() => stepFloor(1)} aria-label="Piso de arriba">▲</button>
+                        <div className="p-rail-list">
+                            {/* de arriba hacia abajo, como el edificio */}
+                            {[...PANEL_FLOORS].reverse().map((floor) => {
+                                const floorUnits = units.filter((u) => u.floor === floor);
+                                return (
+                                    <button
+                                        key={floor}
+                                        type="button"
+                                        className={`p-rail-floor ${focusFloor === floor ? "is-on" : ""}`}
+                                        onClick={() => { setSelectedId(null); setFocusFloor(focusFloor === floor ? null : floor); }}
+                                        aria-pressed={focusFloor === floor}
+                                        aria-label={floorLabel(floor)}
+                                    >
+                                        <small>{floorShort(floor)}</small>
+                                        <span className="p-chip-bar">
+                                            {floorUnits.map((u) => <i key={u.id} style={{ background: UNIT_STATUS[u.status].color }} />)}
+                                        </span>
+                                    </button>
+                                );
+                            })}
                         </div>
-                    </div>
-                )}
+                        <button type="button" className="p-rail-arrow" onClick={() => stepFloor(-1)} aria-label="Piso de abajo">▼</button>
+                    </nav>
+                </div>
+
+                <p className="p-mono p-hint">{project.name} · {project.city}</p>
+                <p className="p-hint-sm">{project.has3D ? "Arrastra para girar el edificio · toca un piso en la barra o una unidad en el edificio" : "Toca un piso para ver sus apartamentos"}</p>
 
                 {selected && (
                     <div className="p-unit-detail">

@@ -245,6 +245,43 @@ a{color:inherit}
 .p-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:600px){.p-brand img.p-logo{height:30px}}
 
+/* ---------- edificio + barra vertical de pisos + tarjetica del piso ---------- */
+.p-stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 66px;gap:8px;align-items:stretch;margin-top:8px}
+.p-stage .p-building{margin:0}
+.p-stage.is-flat{min-height:320px}
+.p-rail{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:14px;background:var(--card-2);border:1px solid var(--line);min-height:0}
+.p-rail-arrow{height:30px;flex:none;border-radius:8px;border:1px solid var(--line-2);background:#fff;font-size:11px;color:var(--mut)}
+.p-rail-arrow:hover{color:var(--ink)}
+.p-rail-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.p-rail-floor{flex:1 0 22px;display:flex;align-items:center;gap:5px;padding:2px 4px;border-radius:7px;border:1px solid transparent}
+.p-rail-floor:hover{background:rgba(0,0,0,.04)}
+.p-rail-floor small{width:18px;flex:none;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mut)}
+.p-rail-floor .p-chip-bar{flex:1;height:12px;width:auto}
+.p-rail-floor.is-on{border-color:var(--ink);background:#fff}
+.p-rail-floor.is-on small{color:var(--ink);font-weight:700}
+.p-floor-card{position:absolute;left:8px;top:8px;z-index:2;width:min(260px,calc(100% - 90px));max-height:calc(100% - 16px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.96);border:1px solid var(--line-2);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.p-floor-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.p-floor-card-head b{font-size:17px}
+.p-floor-card-sum{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mut)}
+.p-floor-card-sum span{display:inline-flex;align-items:center;gap:4px}
+.p-floor-card-sum i{width:8px;height:8px;border-radius:2px}
+.p-floor-card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.p-floor-card li button{width:100%;display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);text-align:left}
+.p-floor-card li button:hover{border-color:var(--line-2)}
+.p-floor-card li button.is-on{border-color:var(--ink);background:#fff}
+.p-floor-card-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.p-floor-card-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.p-floor-card-main b{font-size:15px}
+.p-floor-card-main small,.p-floor-card-side small{font-size:12px;color:var(--mut)}
+.p-floor-card-side{display:flex;flex-direction:column;align-items:flex-end;gap:1px;white-space:nowrap}
+.p-floor-card-side small:first-child{font-weight:600}
+.p-floor-card-foot{font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
+.p-floor-card-foot b{color:var(--ink)}
+@media (max-width:600px){
+  .p-stage{grid-template-columns:minmax(0,1fr) 58px;gap:6px}
+  .p-floor-card{width:calc(100% - 76px);left:4px;top:4px}
+}
+
 /* ---------- fondo: campo de partículas (claro), base y manchas del diseño ---------- */
 .p-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#f1eee8}
 .p-bg canvas{position:absolute;inset:0;width:100%;height:100%}
