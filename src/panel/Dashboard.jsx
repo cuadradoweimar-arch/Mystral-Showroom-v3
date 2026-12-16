@@ -78,7 +78,7 @@ function FloorCard({ floor, units, selectedId, onSelectUnit, onClose }) {
         .filter((x) => x.n > 0);
     const available = units.filter((u) => u.status === "disponible").reduce((a, u) => a + saleOf(u).final, 0);
     return (
-        <div className="p-floor-card" role="dialog" aria-label={floorLabel(floor)}>
+        <section className="p-card p-floor-card" aria-label={floorLabel(floor)}>
             <div className="p-floor-card-head">
                 <b>{floorLabel(floor)}</b>
                 <button type="button" className="p-x" onClick={onClose} aria-label="Cerrar piso">×</button>
@@ -86,7 +86,7 @@ function FloorCard({ floor, units, selectedId, onSelectUnit, onClose }) {
             <p className="p-floor-card-sum">
                 {units.length} {units.length === 1 ? "unidad" : "unidades"}
                 {byStatus.map(({ k, s, n }) => (
-                    <span key={k}><i style={{ background: s.color }} />{n} {s.label.toLowerCase()}</span>
+                    <span key={k}><i style={{ background: s.color }} />{n} {s.label.toLowerCase()}{n === 1 ? "" : "s"}</span>
                 ))}
             </p>
             <ul>
@@ -107,7 +107,7 @@ function FloorCard({ floor, units, selectedId, onSelectUnit, onClose }) {
                 ))}
             </ul>
             {available > 0 && <p className="p-floor-card-foot">Por vender en este piso: <b>{formatMoney(available)}</b></p>}
-        </div>
+        </section>
     );
 }
 
@@ -162,17 +162,6 @@ export default function Dashboard({ project, session, units, clients, onUnitStat
                                 ? <Arena3D units={units} focusFloor={focusFloor} selectedId={selectedId} onSelect={setSelectedId} />
                                 : <Building3D units={units} focusFloor={focusFloor} selectedId={selectedId} onSelect={setSelectedId} />}
                         </Suspense>
-                    )}
-
-                    {/* Tarjetica del piso elegido, encima del edificio */}
-                    {focusFloor && (
-                        <FloorCard
-                            floor={focusFloor}
-                            units={units.filter((u) => u.floor === focusFloor)}
-                            selectedId={selectedId}
-                            onSelectUnit={setSelectedId}
-                            onClose={() => { setFocusFloor(null); setSelectedId(null); }}
-                        />
                     )}
 
                     <nav className="p-rail" aria-label={`Pisos de ${project.name}`}>
@@ -232,6 +221,18 @@ export default function Dashboard({ project, session, units, clients, onUnitStat
                 )}
             </section>
 
+            {/* Columna derecha: la tarjeta del piso elegido arriba y "Para hoy" debajo */}
+            <div className="p-side">
+            {focusFloor && (
+                <FloorCard
+                    floor={focusFloor}
+                    units={units.filter((u) => u.floor === focusFloor)}
+                    selectedId={selectedId}
+                    onSelectUnit={setSelectedId}
+                    onClose={() => { setFocusFloor(null); setSelectedId(null); }}
+                />
+            )}
+
             <section className="p-card p-today">
                 <div className="p-card-head">
                     <h2><span className="p-ico">✆</span>Para hoy</h2>
@@ -268,6 +269,7 @@ export default function Dashboard({ project, session, units, clients, onUnitStat
                     <button type="button" className="p-btn-wide" onClick={onGoClients}>Ver los {clients.length} clientes</button>
                 )}
             </section>
+            </div>
         </div>
     );
 }

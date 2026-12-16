@@ -259,10 +259,12 @@ a{color:inherit}
 .p-rail-floor .p-chip-bar{flex:1;height:12px;width:auto}
 .p-rail-floor.is-on{border-color:var(--ink);background:#fff}
 .p-rail-floor.is-on small{color:var(--ink);font-weight:700}
-.p-floor-card{position:absolute;left:8px;top:8px;z-index:2;width:min(260px,calc(100% - 90px));max-height:calc(100% - 16px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.96);border:1px solid var(--line-2);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+/* columna derecha del panel: tarjeta del piso arriba, "Para hoy" debajo */
+.p-side{display:flex;flex-direction:column;gap:20px;min-width:0}
+.p-floor-card{display:flex;flex-direction:column;gap:10px}
 .p-floor-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.p-floor-card-head b{font-size:17px}
-.p-floor-card-sum{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mut)}
+.p-floor-card-head b{font-size:20px;font-weight:600}
+.p-floor-card-sum{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--mut)}
 .p-floor-card-sum span{display:inline-flex;align-items:center;gap:4px}
 .p-floor-card-sum i{width:8px;height:8px;border-radius:2px}
 .p-floor-card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -279,7 +281,6 @@ a{color:inherit}
 .p-floor-card-foot b{color:var(--ink)}
 @media (max-width:600px){
   .p-stage{grid-template-columns:minmax(0,1fr) 58px;gap:6px}
-  .p-floor-card{width:calc(100% - 76px);left:4px;top:4px}
 }
 
 /* ---------- fondo: campo de partículas (claro), base y manchas del diseño ---------- */
