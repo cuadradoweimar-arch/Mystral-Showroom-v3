@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { StatusPicker } from "./Dashboard";
-import { floorLabel, formatArea, formatMoney, saleOf, UNIT_STATUS, unitName } from "./util";
+import { floorLabel, formatArea, formatLevel, formatMoney, IN_PROCESS, paymentOf, saleOf, UNIT_STATUS, unitName } from "./util";
 
 /*
 Listado de ventas (como la hoja de INARQ.CO): valor m², área, valor de venta,
@@ -36,7 +36,7 @@ function InlineField({ value, onSave, type = "text", placeholder, suffix, label 
     );
 }
 
-export default function UnitsView({ project, units, clients, onUnitStatus, onUpdateUnit }) {
+export default function UnitsView({ project, units, clients, onUnitStatus, onUpdateUnit, onOpenUnit }) {
 
     const PANEL_FLOORS = project.floors;
 
@@ -47,7 +47,8 @@ export default function UnitsView({ project, units, clients, onUnitStatus, onUpd
     const totalArea = rows.reduce((a, r) => a + r.u.area, 0);
     const avgM2Final = rows.reduce((a, r) => a + r.s.m2Final, 0) / rows.length;
     const soldFinal = rows.filter((r) => r.u.status === "vendido").reduce((a, r) => a + r.s.final, 0);
-    const reservedFinal = rows.filter((r) => r.u.status === "reservado").reduce((a, r) => a + r.s.final, 0);
+    const reservedFinal = rows.filter((r) => IN_PROCESS.includes(r.u.status)).reduce((a, r) => a + r.s.final, 0);
+    const paidTotal = units.reduce((a, u) => a + (u.paid ?? 0), 0);
     const availableFinal = rows.filter((r) => r.u.status === "disponible").reduce((a, r) => a + r.s.final, 0);
 
     return (
@@ -63,13 +64,14 @@ export default function UnitsView({ project, units, clients, onUnitStatus, onUpd
 
             <div className="p-kpis">
                 <div><small>Vendido</small><b style={{ color: UNIT_STATUS.vendido.color }}>{formatMoney(soldFinal)}</b></div>
-                <div><small>Reservado</small><b style={{ color: UNIT_STATUS.reservado.color }}>{formatMoney(reservedFinal)}</b></div>
+                <div><small>En proceso (reservado, separado, abonado)</small><b style={{ color: UNIT_STATUS.separado.color }}>{formatMoney(reservedFinal)}</b></div>
                 <div><small>Por vender</small><b style={{ color: UNIT_STATUS.disponible.color }}>{formatMoney(availableFinal)}</b></div>
                 <div><small>Total con descuento</small><b>{formatMoney(totalFinal)}</b></div>
+                <div><small>Dinero recibido (abonos)</small><b style={{ color: UNIT_STATUS.abonado.color }}>{formatMoney(paidTotal)}</b></div>
             </div>
 
             <p className="p-muted p-units-note">
-                El estado lo ve el comprador en el showroom en segundos. El descuento y el comprador son privados: sólo se ven aquí.
+                Toque el nombre de un apartamento para ver su ficha completa. En el showroom el público sólo ve disponible, reservado o vendido; separado y abonado se muestran como reservado. Descuento, comprador y abonos son privados.
             </p>
 
             <div className="p-table-wrap">
@@ -80,6 +82,7 @@ export default function UnitsView({ project, units, clients, onUnitStatus, onUpd
                             <th>Inmueble</th>
                             <th className="num">Valor m²</th>
                             <th className="num">Área m²</th>
+                            <th className="num">Nivel</th>
                             <th className="num">Valor venta</th>
                             <th className="num">Dcto</th>
                             <th className="num">Valor m² con dcto</th>
@@ -97,18 +100,23 @@ export default function UnitsView({ project, units, clients, onUnitStatus, onUpd
                                     <tr key={u.id} className={i === 0 ? "is-first" : ""}>
                                         {i === 0 && <td rowSpan={floorRows.length} className="p-td-floor">{floor === "10-11" ? "10-11 Dúplex" : floor}</td>}
                                         <td>
-                                            <b>{unitName(u)}</b>
+                                            <button type="button" className="p-link p-unit-link" onClick={() => onOpenUnit(u.id)}>{unitName(u)}</button>
+                                            {(u.changes?.length > 0) && <small className="p-muted"> · {u.changes.length} cambio{u.changes.length === 1 ? "" : "s"}</small>}
                                             {interested > 0 && <small className="p-muted"> · {interested} interesado{interested === 1 ? "" : "s"}</small>}
                                         </td>
                                         <td className="num">{formatMoney(s.m2)}</td>
                                         <td className="num">{formatArea(u.area).replace(" m²", "")}</td>
+                                        <td className="num">{formatLevel(u.level).replace(" m", "")}</td>
                                         <td className="num">{formatMoney(u.price)}</td>
                                         <td className="num">
                                             <InlineField type="number" value={u.discount} suffix="%" label={`Descuento ${unitName(u)}`} placeholder="0" onSave={(v) => onUpdateUnit(u.id, { discount: v })} />
                                         </td>
                                         <td className="num">{formatMoney(s.m2Final)}</td>
                                         <td className="num"><b>{formatMoney(s.final)}</b></td>
-                                        <td><StatusPicker unit={u} onChange={onUnitStatus} /></td>
+                                        <td>
+                                            <StatusPicker unit={u} onChange={onUnitStatus} compact />
+                                            {IN_PROCESS.includes(u.status) && u.paid > 0 && <small className="p-muted p-paid-note">{Math.round(paymentOf(u).pct * 100)} % pagado</small>}
+                                        </td>
                                         <td>
                                             <InlineField value={u.buyer} label={`Comprador ${unitName(u)}`} placeholder="—" onSave={(v) => onUpdateUnit(u.id, { buyer: v || null })} />
                                         </td>
@@ -121,6 +129,7 @@ export default function UnitsView({ project, units, clients, onUnitStatus, onUpd
                         <tr>
                             <td colSpan={3}>Totales</td>
                             <td className="num">{formatArea(totalArea).replace(" m²", "")}</td>
+                            <td />
                             <td className="num">{formatMoney(totalPrice)}</td>
                             <td />
                             <td className="num" title="Promedio de la columna">{formatMoney(avgM2Final)}</td>
@@ -140,8 +149,8 @@ export default function UnitsView({ project, units, clients, onUnitStatus, onUpd
                             <div key={u.id} className="p-sale-card">
                                 <div className="p-sale-top">
                                     <i className="p-unit-dot" style={{ background: UNIT_STATUS[u.status].color }} />
-                                    <b>{unitName(u)}</b>
-                                    <small className="p-muted">{formatArea(u.area)}</small>
+                                    <button type="button" className="p-link p-unit-link" onClick={() => onOpenUnit(u.id)}>{unitName(u)}</button>
+                                    <small className="p-muted">{formatArea(u.area)} · {formatLevel(u.level)}</small>
                                 </div>
                                 <dl>
                                     <dt>Valor venta</dt><dd>{formatMoney(u.price)}</dd>
@@ -151,7 +160,8 @@ export default function UnitsView({ project, units, clients, onUnitStatus, onUpd
                                     <dt>Final con dcto</dt><dd><b>{formatMoney(s.final)}</b></dd>
                                     <dt>Comprador</dt><dd><InlineField value={u.buyer} label={`Comprador ${unitName(u)}`} placeholder="—" onSave={(v) => onUpdateUnit(u.id, { buyer: v || null })} /></dd>
                                 </dl>
-                                <StatusPicker unit={u} onChange={onUnitStatus} />
+                                <StatusPicker unit={u} onChange={onUnitStatus} compact />
+                                <button type="button" className="p-btn-ghost p-open-sheet" onClick={() => onOpenUnit(u.id)}>Ver ficha completa</button>
                             </div>
                         ))}
                     </div>

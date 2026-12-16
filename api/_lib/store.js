@@ -11,7 +11,24 @@ aquí sólo se guarda el estado que cambia el vendedor.
 import { httpError } from "./http.js";
 import { PROJECT_IDS, projectOfUnit } from "../../src/data/panelProjects.js";
 
-export const UNIT_STATUSES = ["disponible", "reservado", "vendido"];
+// Etapas de venta de una unidad, de menor a mayor compromiso del comprador
+export const UNIT_STATUSES = ["disponible", "reservado", "separado", "abonado", "vendido"];
+// El showroom público sólo conoce tres estados: separado y abonado se ven como reservado
+export const PUBLIC_STATUS = { disponible: "disponible", reservado: "reservado", separado: "reservado", abonado: "reservado", vendido: "vendido" };
+export const CHANGE_STATUSES = ["pendiente", "aprobado", "descartado"];
+
+// Sugerencias de cambios de un apartamento: lista corta de textos con su estado
+export function cleanChanges(list) {
+    if (!Array.isArray(list)) throw httpError(400, "Sugerencias inválidas");
+    if (list.length > 60) throw httpError(400, "Máximo 60 sugerencias por apartamento");
+    return list.map((c) => {
+        const text = String(c?.text ?? "").trim().slice(0, 600);
+        if (!text) throw httpError(400, "La sugerencia está vacía");
+        const status = CHANGE_STATUSES.includes(c?.status) ? c.status : "pendiente";
+        const date = typeof c?.date === "string" && !Number.isNaN(Date.parse(c.date)) ? new Date(c.date).toISOString() : new Date().toISOString();
+        return { id: String(c?.id || Math.random().toString(36).slice(2, 10)).slice(0, 20), text, status, date, by: c?.by ? String(c.by).slice(0, 60) : null };
+    });
+}
 export const CLIENT_STATUSES = ["sin_contactar", "contactado", "cotizado", "visito", "reservo", "compro", "descartado"];
 
 const dbUrl = () => process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
@@ -71,6 +88,9 @@ async function postgres() {
     // datos comerciales privados (sólo panel): comprador y descuento %
     await sql`alter table unit_status add column if not exists buyer text`;
     await sql`alter table unit_status add column if not exists discount numeric`;
+    // monto abonado por el comprador y sugerencias de cambios del apartamento
+    await sql`alter table unit_status add column if not exists paid numeric`;
+    await sql`alter table unit_status add column if not exists changes jsonb`;
     await sql`create table if not exists clients (
         id bigserial primary key,
         name text not null,
@@ -98,17 +118,24 @@ const rowOut = (row) => row && ({
 const pgStore = {
     async unitStatuses() {
         const sql = await postgres();
-        const rows = await sql`select id, status, buyer, discount, updated_at, updated_by from unit_status`;
-        return rows.map((r) => ({ ...r, discount: r.discount === null ? null : Number(r.discount) }));
+        const rows = await sql`select id, status, buyer, discount, paid, changes, updated_at, updated_by from unit_status`;
+        return rows.map((r) => ({
+            ...r,
+            discount: r.discount === null ? null : Number(r.discount),
+            paid: r.paid === null ? null : Number(r.paid),
+            changes: Array.isArray(r.changes) ? r.changes : [],
+        }));
     },
     async updateUnit(id, fields, by, baseStatus) {
         const sql = await postgres();
         const [cur] = await sql`select * from unit_status where id = ${id}`;
-        const next = { status: baseStatus, buyer: null, discount: null, ...(cur || {}), ...fields };
-        await sql`insert into unit_status (id, status, buyer, discount, updated_at, updated_by)
-                  values (${id}, ${next.status}, ${next.buyer}, ${next.discount}, now(), ${by})
+        const next = { status: baseStatus, buyer: null, discount: null, paid: null, changes: [], ...(cur || {}), ...fields };
+        const changes = JSON.stringify(Array.isArray(next.changes) ? next.changes : []);
+        await sql`insert into unit_status (id, status, buyer, discount, paid, changes, updated_at, updated_by)
+                  values (${id}, ${next.status}, ${next.buyer}, ${next.discount}, ${next.paid}, ${changes}::jsonb, now(), ${by})
                   on conflict (id) do update set status = excluded.status, buyer = excluded.buyer,
-                  discount = excluded.discount, updated_at = now(), updated_by = excluded.updated_by`;
+                  discount = excluded.discount, paid = excluded.paid, changes = excluded.changes,
+                  updated_at = now(), updated_by = excluded.updated_by`;
     },
     async setUnitStatus(id, status, by) {
         const sql = await postgres();
@@ -161,12 +188,12 @@ const fileStore = {
     async unitStatuses() {
         const { read } = await fileIO();
         const data = await read();
-        return Object.entries(data.units).map(([id, value]) => ({ id, buyer: null, discount: null, ...value }));
+        return Object.entries(data.units).map(([id, value]) => ({ id, buyer: null, discount: null, paid: null, changes: [], ...value }));
     },
     async updateUnit(id, fields, by, baseStatus) {
         const { read, write } = await fileIO();
         const data = await read();
-        data.units[id] = { status: baseStatus, buyer: null, discount: null, ...(data.units[id] || {}), ...fields, updated_at: new Date().toISOString(), updated_by: by };
+        data.units[id] = { status: baseStatus, buyer: null, discount: null, paid: null, changes: [], ...(data.units[id] || {}), ...fields, updated_at: new Date().toISOString(), updated_by: by };
         await write(data);
     },
     async setUnitStatus(id, status, by) {

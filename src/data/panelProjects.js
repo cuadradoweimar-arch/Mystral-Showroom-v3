@@ -36,7 +36,12 @@ const mystral = {
     whatsappText: "te escribo de Mystral, el proyecto frente al río Sinú",
     floors: ["3", "4", "5", "6", "7", "8", "9", "10-11"],
     types: MYSTRAL_TYPES,
-    units: MYSTRAL_UNITS.map((u) => ({ ...u, project: "mystral" })),
+    // nivel de losa en metros (mismas medidas del edificio 3D del panel)
+    units: MYSTRAL_UNITS.map((u) => ({
+        ...u,
+        project: "mystral",
+        level: Math.round((10.6 + ((u.floor === "10-11" ? 10 : Number(u.floor)) - 3) * 3.6) * 100) / 100,
+    })),
 };
 
 // ---------- ARENA (Coveñas) ----------
@@ -91,6 +96,8 @@ const arena = {
             floor,
             type: "arena",
             area: ARENA_AREA,
+            level: Math.round((10.4 + (Number(floor) - 4) * 3.4) * 100) / 100, // losa, metros
+
             price: Math.round(m2 * ARENA_AREA),
             status: ARENA_DISPONIBLES.has(number) ? "disponible" : "reservado",
         };

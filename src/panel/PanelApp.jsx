@@ -5,6 +5,8 @@ import Dashboard from "./Dashboard";
 import ClientsView from "./ClientsView";
 import UnitsView from "./UnitsView";
 import Overview from "./Overview";
+import ProjectPicker from "./ProjectPicker";
+import UnitSheet from "./UnitSheet";
 import { clientProject, followUp, PROJECTS, projectById, UNITS } from "./util";
 
 const TABS = [
@@ -26,6 +28,10 @@ export default function PanelApp() {
 
     const [session, setSession] = useState(undefined); // undefined = comprobando
     const [tab, setTab] = useState("panel");
+    // al entrar, primero se escoge el proyecto (pantalla de inicio)
+    const [picked, setPicked] = useState(false);
+    // ficha completa del apartamento abierto
+    const [sheetId, setSheetId] = useState(null);
     const [projectId, setProjectIdState] = useState(savedProject);
     const setProjectId = useCallback((id) => {
         setProjectIdState(id);
@@ -63,7 +69,11 @@ export default function PanelApp() {
         const byId = Object.fromEntries(unitRows.map((r) => [r.id, r]));
         return UNITS.map((u) => {
             const row = byId[u.id] || {};
-            return { ...u, status: row.status || u.status, buyer: row.buyer || "", discount: row.discount ?? null, updated_at: row.updated_at, updated_by: row.updated_by };
+            return {
+                ...u, status: row.status || u.status, buyer: row.buyer || "", discount: row.discount ?? null,
+                paid: row.paid ?? null, changes: Array.isArray(row.changes) ? row.changes : [],
+                updated_at: row.updated_at, updated_by: row.updated_by,
+            };
         });
     }, [unitRows]);
 
@@ -103,6 +113,15 @@ export default function PanelApp() {
 
     if (session === undefined) return <div className="p-loading">Cargando…</div>;
     if (!session) return <Login onLogin={setSession} />;
+    if (!picked) {
+        return (
+            <ProjectPicker
+                session={session}
+                units={units}
+                onPick={(id) => { setProjectId(id); setTab("panel"); setPicked(true); window.scrollTo(0, 0); }}
+            />
+        );
+    }
 
     const project = projectId === "todos" ? null : projectById(projectId);
     const projUnits = project ? units.filter((u) => u.project === project.id) : units;
@@ -119,6 +138,7 @@ export default function PanelApp() {
                     <span>Panel de ventas</span>
                 </div>
                 <div className="p-user">
+                    <button type="button" className="p-btn-ghost" onClick={() => setPicked(false)}>← Proyectos</button>
                     <span className="p-mono">{session.name}</span>
                     <button type="button" className="p-link" onClick={logout}>Salir</button>
                     {project?.showroom && <a className="p-btn-light" href={project.showroom} target="_blank" rel="noopener">Ver showroom {project.name} ↗</a>}
@@ -155,14 +175,24 @@ export default function PanelApp() {
                     <Overview session={session} units={units} clients={clients} onOpenProject={setProjectId} onSaveClient={saveClient} onGoClients={() => setTab("clientes")} />
                 )}
                 {tab === "panel" && project && (
-                    <Dashboard key={project.id} project={project} session={session} units={projUnits} clients={projClients} onUnitStatus={setUnitStatus} onSaveClient={saveClient} onGoClients={() => setTab("clientes")} />
+                    <Dashboard key={project.id} project={project} session={session} units={projUnits} clients={projClients} onUnitStatus={setUnitStatus} onSaveClient={saveClient} onGoClients={() => setTab("clientes")} onOpenUnit={setSheetId} />
                 )}
                 {tab === "clientes" && (
                     <ClientsView project={project} clients={projClients} units={units} onSave={saveClient} onDelete={deleteClient} />
                 )}
                 {tab === "unidades" && (project ? [project] : PROJECTS).map((p) => (
-                    <UnitsView key={p.id} project={p} units={units.filter((u) => u.project === p.id)} clients={clients} onUnitStatus={setUnitStatus} onUpdateUnit={updateUnit} />
+                    <UnitsView key={p.id} project={p} units={units.filter((u) => u.project === p.id)} clients={clients} onUnitStatus={setUnitStatus} onUpdateUnit={updateUnit} onOpenUnit={setSheetId} />
                 ))}
+                {sheetId && units.find((u) => u.id === sheetId) && (
+                    <UnitSheet
+                        unit={units.find((u) => u.id === sheetId)}
+                        clients={clients}
+                        session={session}
+                        onClose={() => setSheetId(null)}
+                        onUnitStatus={setUnitStatus}
+                        onUpdateUnit={updateUnit}
+                    />
+                )}
             </main>
         </div>
     );

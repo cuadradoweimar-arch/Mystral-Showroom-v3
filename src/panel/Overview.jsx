@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { ContactButton, WhatsAppButton } from "./Dashboard";
 import {
     CLIENT_STATUS, clientProject, followUp, followUpText, formatMoney, greeting, initials,
-    PROJECTS, projectById, saleOf, UNIT_STATUS, unitById, unitName,
+    IN_PROCESS, PROJECTS, projectById, saleOf, UNIT_STATUS, unitById, unitName,
 } from "./util";
 
 /*
@@ -15,12 +15,15 @@ function projectStats(units) {
     const by = (status) => units.filter((u) => u.status === status);
     const value = (list) => list.reduce((a, u) => a + saleOf(u).final, 0);
     const total = value(units);
-    const closed = value(by("vendido")) + value(by("reservado"));
+    const inProcess = units.filter((u) => IN_PROCESS.includes(u.status));
+    const closed = value(by("vendido")) + value(inProcess);
     return {
         count: units.length,
         counts: Object.fromEntries(Object.keys(UNIT_STATUS).map((k) => [k, by(k).length])),
         values: Object.fromEntries(Object.keys(UNIT_STATUS).map((k) => [k, value(by(k))])),
         total,
+        inProcessValue: value(inProcess),
+        paid: units.reduce((a, u) => a + (u.paid ?? 0), 0),
         progress: total ? closed / total : 0,
     };
 }
@@ -49,9 +52,10 @@ export default function Overview({ session, units, clients, onOpenProject, onSav
 
                 <div className="p-kpis">
                     <div><small>Vendido</small><b style={{ color: UNIT_STATUS.vendido.color }}>{formatMoney(all.values.vendido)}</b></div>
-                    <div><small>Reservado</small><b style={{ color: UNIT_STATUS.reservado.color }}>{formatMoney(all.values.reservado)}</b></div>
+                    <div><small>En proceso</small><b style={{ color: UNIT_STATUS.separado.color }}>{formatMoney(all.inProcessValue)}</b></div>
                     <div><small>Por vender</small><b style={{ color: UNIT_STATUS.disponible.color }}>{formatMoney(all.values.disponible)}</b></div>
                     <div><small>Total</small><b>{formatMoney(all.total)}</b></div>
+                    <div><small>Dinero recibido (abonos)</small><b style={{ color: UNIT_STATUS.abonado.color }}>{formatMoney(all.paid)}</b></div>
                 </div>
 
                 <div className="p-proj-grid">
@@ -72,7 +76,7 @@ export default function Overview({ session, units, clients, onOpenProject, onSav
                                 ))}
                             </div>
                             <dl className="p-proj-dl">
-                                <dt>Vendido + reservado</dt><dd>{formatMoney(s.values.vendido + s.values.reservado)}</dd>
+                                <dt>Vendido + en proceso</dt><dd>{formatMoney(s.values.vendido + s.inProcessValue)}</dd>
                                 <dt>Por vender</dt><dd>{formatMoney(s.values.disponible)}</dd>
                                 <dt>Avance en valor</dt><dd><b>{Math.round(s.progress * 100)} %</b></dd>
                             </dl>

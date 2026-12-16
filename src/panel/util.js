@@ -13,9 +13,12 @@ export const CLIENT_STATUS = {
 
 export const UNIT_STATUS = {
     // colores oscuros: se leen bien como texto sobre fondo claro
-    disponible: { label: "Disponible", color: "#168a52" },
-    reservado: { label: "Reservado", color: "#b06d00" },
-    vendido: { label: "Vendido", color: "#c2283a" },
+    // de menor a mayor compromiso del comprador
+    disponible: { label: "Disponible", color: "#168a52", hint: "Libre para vender" },
+    reservado: { label: "Reservado", color: "#b06d00", hint: "Apartado de palabra, sin pago" },
+    separado: { label: "Separado", color: "#7a3fa8", hint: "Pagó la separación" },
+    abonado: { label: "Abonado", color: "#1f5fbf", hint: "Está pagando la cuota inicial" },
+    vendido: { label: "Vendido", color: "#c2283a", hint: "Pagado o escriturado" },
 };
 
 // Pisos de Mystral de abajo hacia arriba (como se ven en el edificio 3D)
@@ -111,3 +114,23 @@ export function saleOf(unit) {
 }
 const pct = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
 export const formatPct = (value) => `${pct.format(value)} %`;
+
+// Estados en los que la unidad ya tiene comprador pero aún no está vendida
+export const IN_PROCESS = ["reservado", "separado", "abonado"];
+
+// "N+10,40 m": nivel de la losa del apartamento
+export const formatLevel = (level) => (level === undefined || level === null ? "—"
+    : `N+${level.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`);
+
+// Lo que falta por pagar y el porcentaje abonado sobre el precio final
+export function paymentOf(unit) {
+    const final = saleOf(unit).final;
+    const paid = unit.paid ?? 0;
+    return { final, paid, balance: Math.max(0, final - paid), pct: final ? Math.min(1, paid / final) : 0 };
+}
+
+export const CHANGE_STATUS = {
+    pendiente: { label: "Pendiente", color: "#b06d00" },
+    aprobado: { label: "Aprobado", color: "#168a52" },
+    descartado: { label: "Descartado", color: "#6b707a" },
+};

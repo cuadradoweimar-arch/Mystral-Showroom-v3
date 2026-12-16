@@ -1,13 +1,28 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import {
     addDaysISO, CLIENT_STATUS, floorLabel, floorShort, followUp, followUpText, formatArea,
-    formatMoney, formatPct, greeting, saleOf, initials, UNIT_STATUS, UNIT_TYPES, unitById, unitName, whatsappLink, clientProject,
+    formatMoney, formatPct, greeting, saleOf, initials, UNIT_STATUS, UNIT_TYPES, unitById, unitName, whatsappLink, clientProject, formatLevel,
 } from "./util";
 
 const Building3D = lazy(() => import("./Building3D"));
 const Arena3D = lazy(() => import("./Arena3D"));
 
-export function StatusPicker({ unit, onChange }) {
+export function StatusPicker({ unit, onChange, compact = false }) {
+    // en tablas: lista desplegable de color (5 botones no caben)
+    if (compact) {
+        const s = UNIT_STATUS[unit.status];
+        return (
+            <select
+                className="p-status-select"
+                aria-label={`Estado de ${unitName(unit)}`}
+                value={unit.status}
+                style={{ "--c": s?.color }}
+                onChange={(e) => onChange(unit.id, e.target.value)}
+            >
+                {Object.entries(UNIT_STATUS).map(([key, st]) => <option key={key} value={key}>{st.label}</option>)}
+            </select>
+        );
+    }
     return (
         <div className="p-seg" role="radiogroup" aria-label={`Estado de ${unitName(unit)}`}>
             {Object.entries(UNIT_STATUS).map(([key, s]) => (
@@ -52,7 +67,7 @@ export function WhatsAppButton({ client }) {
     return <a className="p-btn-ghost is-wa" href={href} target="_blank" rel="noopener">WhatsApp</a>;
 }
 
-export default function Dashboard({ project, session, units, clients, onUnitStatus, onSaveClient, onGoClients }) {
+export default function Dashboard({ project, session, units, clients, onUnitStatus, onSaveClient, onGoClients, onOpenUnit }) {
 
     const PANEL_FLOORS = project.floors;
 
@@ -148,7 +163,7 @@ export default function Dashboard({ project, session, units, clients, onUnitStat
                         <div className="p-unit-head">
                             <div>
                                 <b>{unitName(selected)}</b>
-                                <small>{UNIT_TYPES[selected.type].name} · {formatArea(selected.area)} · {formatMoney(selected.price)}</small>
+                                <small>{UNIT_TYPES[selected.type].name} · {formatArea(selected.area)} · {formatLevel(selected.level)} · {formatMoney(selected.price)}</small>
                                 <small>
                                     {selected.discount ? <>Dcto {formatPct(selected.discount)} → <b>{formatMoney(saleOf(selected).final)}</b></> : "Sin descuento"}
                                     {selected.buyer && <> · Comprador: <b>{selected.buyer}</b></>}
@@ -160,7 +175,9 @@ export default function Dashboard({ project, session, units, clients, onUnitStat
                         {selected.updated_by && (
                             <small className="p-muted">Último cambio: {selected.updated_by}, {new Date(selected.updated_at).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}</small>
                         )}
-                        <small className="p-muted">El showroom muestra el cambio en segundos.</small>
+                        <button type="button" className="p-btn-primary p-open-sheet" onClick={() => onOpenUnit(selected.id)}>
+                            Ver ficha completa: precio, pagos y sugerencias de cambios
+                        </button>
                         {interested.length > 0 && (
                             <p className="p-interest">Interesados: {interested.map((c) => c.name).join(", ")}</p>
                         )}
