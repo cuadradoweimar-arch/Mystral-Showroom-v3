@@ -48,7 +48,7 @@ export default function ProjectPicker({ session, units, onPick }) {
                             <span><b style={{ color: UNIT_STATUS.vendido.color }}>{s.sold}</b>vendidos</span>
                         </span>
                         <span className="p-picker-money">Por vender: <b>{formatMoney(s.toSell)}</b></span>
-                        <span className="p-picker-go">Entrar a {p.name} →</span>
+                        <span className="p-picker-go">Entrar a {p.name}</span>
                     </button>
                 ))}
             </div>

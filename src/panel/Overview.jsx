@@ -80,7 +80,7 @@ export default function Overview({ session, units, clients, onOpenProject, onSav
                                 <dt>Por vender</dt><dd>{formatMoney(s.values.disponible)}</dd>
                                 <dt>Avance en valor</dt><dd><b>{Math.round(s.progress * 100)} %</b></dd>
                             </dl>
-                            <span className="p-proj-go">Abrir {p.name} →</span>
+                            <span className="p-proj-go">Abrir {p.name}</span>
                         </button>
                     ))}
                 </div>

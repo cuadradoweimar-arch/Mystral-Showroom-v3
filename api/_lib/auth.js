@@ -93,7 +93,12 @@ export function readSession(req) {
     try {
         const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
         if (!session.exp || session.exp < Date.now() / 1000) return null;
-        return { user: session.u, name: session.n };
+        // Si cambiaron el usuario del panel, las sesiones del anterior dejan de valer.
+        // El nombre se lee de la configuración actual (PANEL_NAME), no de la cookie,
+        // así un cambio de nombre se ve sin tener que salir y volver a entrar.
+        const cred = credentials();
+        if (String(session.u || "").toLowerCase() !== cred.user.toLowerCase()) return null;
+        return { user: cred.user, name: cred.name };
     } catch {
         return null;
     }
